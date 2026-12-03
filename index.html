@@ -72,7 +72,7 @@ body.capture #stage{height:960px;width:540px;border-radius:0;box-shadow:none}
     <h1 id="title">Speak City · demo</h1>
     <label>Mode<select id="s_mode"><option value="auto">Auto video</option><option value="play">Play: tap buildings</option><option value="score">Score card</option></select></label>
     <label>Character<select id="s_char"><option value="ana">Ana</option><option value="leo">Leo</option><option value="ana_rabbit">Ana (Rabbit)</option><option value="leo_rabbit">Leo (Rabbit)</option></select></label>
-    <label>Café barista<select id="s_barista"><option value="lucia">Lucía (female)</option><option value="lucas">Lucas (male)</option></select></label>
+    <label>Café barista<select id="s_barista"><option value="lucia">Lucía (female)</option><option value="lucia_asia">Lucía, Asian (female)</option><option value="lucas">Lucas (male)</option></select></label>
     <label>Dialogue language<select id="s_lang"><option value="es">Spanish</option><option value="fr">French</option><option value="it">Italian</option><option value="de">German</option><option value="pt">Portuguese (Portugal)</option><option value="pt-br">Portuguese (Brazil)</option><option value="en-us">English (US)</option><option value="en-gb">English (UK)</option><option value="ja">Japanese</option><option value="ko">Korean</option></select></label>
     <div id="scoreOpts" hidden>
       <label>Attempts<select id="s_att"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
@@ -102,7 +102,9 @@ body.capture #stage{height:960px;width:540px;border-radius:0;box-shadow:none}
 // ============================================================ config
 const Q=new URLSearchParams(location.search);
 let SPEED=parseFloat(Q.get('speed')||'1')||1;
-const CFG={scores:Q.get('scores')||'14,18,23',taps:Q.get('taps')!=='0',scorebg:Q.get('bg')==='green'?'green':'city',district:Q.get('district')||'Aeropuerto',barista:Q.get('barista')==='lucas'?'lucas':'lucia',rec:Q.has('rec'),mode:Q.get('mode')||'auto',char:Q.get('char')||'ana',lang:Q.get('lang')||'es',capture:Q.has('capture'),brand:Q.get('brand')||'Speak City',city:Q.get('city')||'Valmoreda'};
+// Japanese and Korean default to the Asian Lucía at the café
+const ASIAN_LANGS=['ja','ko'];
+const CFG={scores:Q.get('scores')||'14,18,23',taps:Q.get('taps')!=='0',scorebg:Q.get('bg')==='green'?'green':'city',district:Q.get('district')||'Aeropuerto',barista:['lucia','lucia_asia','lucas'].includes(Q.get('barista'))?Q.get('barista'):(ASIAN_LANGS.includes(Q.get('lang'))?'lucia_asia':'lucia'),rec:Q.has('rec'),mode:Q.get('mode')||'auto',char:Q.get('char')||'ana',lang:Q.get('lang')||'es',capture:Q.has('capture'),brand:Q.get('brand')||'Speak City',city:Q.get('city')||'Valmoreda'};
 if(CFG.capture)document.body.classList.add('capture');
 // characters: walk = 4-frame strip in assets/walk, idle = optional standing pose, hs = height scale (rabbit ears sit above the head line), still = walk frame used when standing without an idle pose
 const CHARS={ana:{name:'Ana',f:1,walk:'ana',idle:'ana',avatar:'avatar_ana.jpg'},leo:{name:'Leo',walk:'leo',idle:'leo',avatar:'avatar_leo.jpg'},
@@ -127,6 +129,8 @@ function syncModeUI(){const m=$id('s_mode').value,sc=m==='score',cta=m.startsWit
   $id('spl').textContent=sc?'Animation speed':'Walk speed';$id('render').hidden=m==='play';
   $id('recstat').textContent=sc?'Renders the score card in real time (about 10–15 s, 1080×1920) and saves it as a file.':cta?'Renders this ad shot in real time (a few seconds, 1080×1920) and saves it as a file. The café barista in ad shots is always Lucas.':'Renders the auto video in real time (about 60 s, 1080×1920) and saves it as a file. Keep the screen on while it records.';}
 $id('s_mode').onchange=syncModeUI;syncModeUI();
+// switching between Asian and other languages swaps the default Lucía (Lucas stays if picked)
+$id('s_lang').addEventListener('change',()=>{const b=$id('s_barista');if(b.value==='lucas')return;b.value=ASIAN_LANGS.includes($id('s_lang').value)?'lucia_asia':'lucia';});
 const W=540,H=960,cv=document.getElementById('c'),g=cv.getContext('2d');
 const DPR=(CFG.capture||CFG.rec)?2:Math.min(2,devicePixelRatio||1);cv.width=W*DPR;cv.height=H*DPR;
 const FONT="'Public Sans',system-ui,sans-serif",MONO="'Space Mono',monospace";
@@ -199,7 +203,7 @@ const loads=[];
 new Set(Object.values(SPR)).forEach(n=>loads.push(load(n,'sp/'+n+'.png')));
 [0,1,2,3].forEach(i=>loads.push(load('park'+i,'sp/park'+i+'.png')));
 ['grass','paving','cobble'].forEach(n=>loads.push(load(n,'sp/'+n+'.jpg')));
-['cafe','pharmacy','kiosk'].forEach(n=>{loads.push(load(n+'_bg','sc/'+n+'_bg.jpg'));loads.push(load(n+'_npc','sc/'+n+'_npc'+(n==='cafe'&&CFG.barista==='lucas'?'_lucas':'')+'.png'));});
+['cafe','pharmacy','kiosk'].forEach(n=>{loads.push(load(n+'_bg','sc/'+n+'_bg.jpg'));loads.push(load(n+'_npc','sc/'+n+'_npc'+(n==='cafe'?{lucas:'_lucas',lucia_asia:'_asia'}[CFG.barista]||'':'')+'.png'));});
 if(CFG.barista==='lucas')STOPS.cafe.npc='Lucas';
 loads.push(load('logo','logo.png'));
 loads.push(load('avatar',CH.avatar));
